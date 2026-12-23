@@ -1,3 +1,9 @@
+/*
+ * Laufzeitvergleich von Selection Sort, Insertion Sort und Quicksort.
+ * Erst Kontrolldrucke für ein kleines N, danach die Zeitmessung.
+ */
+
+/* wird für clock_gettime() benötigt */
 #define _POSIX_C_SOURCE 200809L
 
 #include <stdio.h>
@@ -12,6 +18,7 @@
 #include <unistd.h>
 #endif
 
+/* REPEATS: Messungen je Größe, TRACE_N: Größe für die Kontrolldrucke */
 #define REPEATS 50
 #define TRACE_N 20
 #define CSV_FILE "sorting.csv"
@@ -23,6 +30,7 @@ static const size_t SIZE_COUNT = sizeof(SIZES) / sizeof(SIZES[0]);
 
 typedef int64_t timestamp_ns;
 
+/* Zeitstempel in Nanosekunden aus einer monotonen Uhr */
 static timestamp_ns get_timestamp_ns(void)
 {
 #ifdef _WIN32
@@ -32,7 +40,9 @@ static timestamp_ns get_timestamp_ns(void)
     QueryPerformanceCounter(&counter);
     QueryPerformanceFrequency(&frequency);
 
-    return (timestamp_ns)((counter.QuadPart * 1000000000LL) / frequency.QuadPart);
+    /* ganze Sekunden und Rest getrennt umrechnen, sonst läuft int64 über */
+    return (timestamp_ns)(counter.QuadPart / frequency.QuadPart * 1000000000LL
+        + counter.QuadPart % frequency.QuadPart * 1000000000LL / frequency.QuadPart);
 #else
     struct timespec ts;
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) 
@@ -65,6 +75,7 @@ static void swap(int *a, int *b)
     *b = tmp;
 }
 
+/* Füllt a mit 0..n-1 in zufälliger Reihenfolge (Fisher-Yates) */
 static void create_dataset(int a[], int n)
 {
     for (int i = 0; i < n; ++i)
@@ -74,11 +85,14 @@ static void create_dataset(int a[], int n)
 	
     for (int i = n - 1; i > 0; --i) 
     {
-        int j = rand() % (i + 1);
+        /* zwei Aufrufe, da RAND_MAX unter Windows nur 32767 sein kann */
+        unsigned int r = ((unsigned int)rand() << 15) ^ (unsigned int)rand();
+        int j = (int)(r % (unsigned int)(i + 1));
         swap(&a[i], &a[j]);
     }
 }
 
+/* Sucht je Durchlauf das Minimum des Rests und tauscht es nach vorne. O(n^2) */
 static void selection_sort(int a[], int n, int trace)
 {
     for (int i = 0; i < n - 1; ++i) 
@@ -103,6 +117,7 @@ static void selection_sort(int a[], int n, int trace)
     }
 }
 
+/* Fügt jedes Element in den bereits sortierten linken Teil ein. O(n^2) */
 static void insertion_sort(int a[], int n, int trace)
 {
     for (int i = 1; i < n; ++i) 
@@ -125,6 +140,10 @@ static void insertion_sort(int a[], int n, int trace)
     }
 }
 
+/*
+ * Hoare-Partitionierung mit dem mittleren Element als Pivot.
+ * Rückgabe j: alle Werte in [low..j] sind <= allen Werten in [j+1..high].
+ */
 static int partition(int a[], int low, int high)
 {
     int pivot = a[low + (high - low) / 2];
@@ -152,6 +171,7 @@ static int partition(int a[], int low, int high)
     }
 }
 
+/* Im Mittel O(n log n), im schlechtesten Fall O(n^2) */
 static void quicksort_recursive(int a[], int low, int high, int trace)
 {
     if (low >= high)
@@ -176,6 +196,7 @@ static void quick_sort(int a[], int n, int trace)
     quicksort_recursive(a, 0, n - 1, trace);
 }
 
+/* Zeigt alle Verfahren Schritt für Schritt auf demselben Datensatz */
 static void run_trace(void)
 {
     int original[TRACE_N];
@@ -183,7 +204,7 @@ static void run_trace(void)
 
     create_dataset(original, TRACE_N);
 
-    printf("Kontrolldrucke fuer N = %d\n", TRACE_N);
+    printf("Kontrolldrucke für N = %d\n", TRACE_N);
     printf("Ausgangsdatensatz: ");
     print_array(original, TRACE_N);
 
@@ -218,6 +239,7 @@ static void run_trace(void)
     print_array(work, TRACE_N);
 }
 
+/* Schreibt das Gnuplot-Skript; Rückgabe 1 bei Erfolg, 0 bei Fehler */
 static int write_gnuplot_script(void)
 {
     FILE *file = fopen(GNUPLOT_FILE, "w");
@@ -254,12 +276,13 @@ static int write_gnuplot_script(void)
 static void print_usage(const char *program)
 {
     printf("Verwendung: %s [--plot]\n\n", program);
-    printf("  --plot   Erstellt nach der Messung zusaetzlich ein PNG-Diagramm.\n");
+    printf("  --plot   Erstellt nach der Messung zusätzlich ein PNG-Diagramm.\n");
     printf("           Dafuer muss Gnuplot installiert und im PATH sein.\n");
     printf("  --help   Zeigt diese Hilfe an.\n\n");
     printf("Die Messwerte werden immer als Tabelle ausgegeben und in %s gespeichert.\n", CSV_FILE);
 }
 
+/* Misst alle Größen aus SIZES, gibt Mittelwerte aus und schreibt die CSV */
 static void run_benchmarks(int create_plot)
 {
     FILE *csv = fopen(CSV_FILE, "w");
@@ -271,7 +294,7 @@ static void run_benchmarks(int create_plot)
 
     fprintf(csv, "N,SelectionSort,InsertionSort,QuickSort\n");
 
-    printf("\nLaufzeitmessung: Mittelwert aus %d Datensaetzen je Groesse\n",
+    printf("\nLaufzeitmessung: Mittelwert aus %d Datensätzen je Größe\n",
            REPEATS);
     printf("Alle Zeiten in Sekunden.\n\n");
     printf("%-10s %18s %18s %18s\n",
@@ -286,7 +309,7 @@ static void run_benchmarks(int create_plot)
 
         if (source == NULL || work == NULL) 
         {
-            fprintf(stderr, "Speicher konnte fuer N=%d nicht reserviert werden.\n", n);
+            fprintf(stderr, "Speicher konnte für N=%d nicht reserviert werden.\n", n);
             free(source);
             free(work);
             fclose(csv);
@@ -301,6 +324,7 @@ static void run_benchmarks(int create_plot)
         {
             create_dataset(source, n);
 
+            /* jedes Verfahren bekommt eine frische Kopie derselben Daten */
             for (int i = 0; i < n; ++i) 
             { 
             	work[i] = source[i];

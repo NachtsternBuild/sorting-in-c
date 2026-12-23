@@ -5,10 +5,11 @@
 #   make check
 #   make plot
 #
-# Compiler kann bei Bedarf ueberschrieben werden:
+# Compiler kann bei Bedarf überschrieben werden:
 #   make CC=clang
 #   make CC=x86_64-w64-mingw32-gcc
 
+# Variablen; ?= lässt Vorgaben aus der Umgebung bestehen
 APP       := sorting
 SOURCE    := sorting.c
 CC       ?= cc
@@ -16,6 +17,7 @@ CFLAGS   ?= -O2 -Wall -Wextra -std=c11
 LDFLAGS  ?=
 GNUPLOT  ?= gnuplot
 
+# Unter Windows bekommt das Programm die Endung .exe
 ifeq ($(OS),Windows_NT)
     EXE := .exe
 else
@@ -28,13 +30,15 @@ TARGET := $(APP)$(EXE)
 
 all: build
 
+# Erst Compiler prüfen, dann nur bei geändertem Quelltext neu bauen
 build: check-compiler $(TARGET)
 
 $(TARGET): $(SOURCE)
 	$(CC) $(CFLAGS) $(SOURCE) -o $@ $(LDFLAGS)
 
+# Prüft alle Werkzeuge, ohne etwas zu bauen
 check: check-compiler check-gnuplot
-	@echo.
+	@echo ""
 	@echo Pruefung abgeschlossen.
 
 check-compiler:
@@ -57,7 +61,7 @@ check-gnuplot:
 	@echo "Pruefe Gnuplot ..."
 	@command -v "$(GNUPLOT)" >/dev/null 2>&1 || { \
 		echo "HINWEIS: Gnuplot ist nicht installiert oder nicht im PATH."; \
-		echo "Das Programm kann trotzdem gebaut und ohne --plot ausgefuehrt werden."; \
+		echo "Das Programm kann trotzdem gebaut und ohne --plot ausgeführt werden."; \
 		echo "Installationshinweise:"; \
 		echo "  Debian/Ubuntu: sudo apt install gnuplot"; \
 		echo "  Fedora:        sudo dnf install gnuplot"; \
@@ -70,17 +74,19 @@ check-gnuplot:
 	}
 	@echo "Gnuplot gefunden."
 
+# Bauen, messen und Diagramm erzeugen
 plot: build check-gnuplot
 	./$(TARGET) --plot
 
+# Entfernt das Programm und alle erzeugten Dateien
 clean:
 	$(RM) $(TARGET) sorting.csv sorting.gnuplot sorting.png
 
 help:
-	@echo "Verfuegbare Ziele:"
+	@echo "Verfügbare Ziele:"
 	@echo "  make          Programm kompilieren"
 	@echo "  make check    Compiler und Gnuplot pruefen"
 	@echo "  make plot     Kompilieren, Messung starten und PNG-Diagramm erzeugen"
 	@echo "  make clean    Programm und erzeugte Ergebnisdateien entfernen"
 	@echo ""
-	@echo "Hinweis: Gnuplot wird nur fuer die Diagrammerstellung benoetigt."
+	@echo "Hinweis: Gnuplot wird nur für die Diagrammerstellung benoetigt."
