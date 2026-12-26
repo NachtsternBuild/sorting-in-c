@@ -1,0 +1,202 @@
+#+TITLE: Sortieren durch Auswahl, Sortieren durch Einfügen und Quicksort
+#+SUBTITLE: Algorithmen und Datenstrukturen
+#+AUTHOR: Elias Mörz
+#+LANGUAGE: de
+#+OPTIONS: toc:nil num:t ^:{}
+#+LATEX_CLASS: article
+#+LATEX_CLASS_OPTIONS: [11pt,a4paper]
+#+LATEX_HEADER: \makeatletter\@ifpackageloaded{polyglossia}{}{\usepackage[ngerman]{babel}}\makeatother
+#+LATEX_HEADER: \usepackage[margin=2.5cm]{geometry}
+
+* Aufgabe
+1. Beschreiben Sie die Algorithmen Sortieren durch Auswahl, Sortieren durch Einfügen und Quicksort.
+2. Diskutieren Sie wesentliche Eigenschaften und Voraussetzungen zur Anwendung.
+
+* Problemstellung
+Gegeben ist eine Folge von \(n\) Elementen \(a_1, \dots, a_n\). Gesucht ist eine Umordnung (Permutation) dieser Elemente, sodass ihre Schlüssel aufsteigend geordnet sind:
+\[ a'_1 \le a'_2 \le \dots \le a'_n \]
+
+Alle drei Verfahren sind *vergleichsbasiert*: Sie gewinnen Information über die Reihenfolge ausschließlich durch paarweise Vergleiche. Als Beispiel dient jeweils die Folge \((5, 2, 4, 6, 1, 3)\).
+
+* Beschreibung der Algorithmen
+** Sortieren durch Auswahl (Selection Sort)
+*** Idee
+Das Feld besteht aus einem sortierten linken und einem unsortierten rechten Teil. In jedem Durchlauf wird das kleinste Element des unsortierten Teils /ausgewählt/ und an das Ende des sortierten Teils gesetzt.
+
+*** Ablauf
+Für \(i = 1, \dots, n-1\):
+1. Suche im Bereich \(a_i, \dots, a_n\) die Position des kleinsten Elements.
+2. Vertausche dieses Element mit \(a_i\).
+
+*Invariante:* Nach dem \(i\)-ten Durchlauf stehen die \(i\) kleinsten Elemente sortiert an ihrer endgültigen Position.
+
+*** Erläuterung
+Zu Beginn ist der sortierte Teil leer. Um das Minimum zu finden, merkt man sich zunächst die Position \(i\) als bisher kleinstes Element und vergleicht nacheinander alle folgenden Elemente damit. Wird ein kleineres gefunden, merkt man sich dessen Position. Erst wenn der gesamte Restbereich geprüft ist, wird höchstens einmal vertauscht. Steht das Minimum bereits an Position \(i\), kann die Vertauschung entfallen.
+
+Nach \(n-1\) Durchläufen ist das Verfahren fertig: Das letzte verbleibende Element kann nicht kleiner als eines der vorherigen sein und steht damit automatisch richtig.
+
+*** Korrektheit
+Die Invariante gilt anfangs trivial, da der sortierte Teil leer ist. In jedem Durchlauf wird das kleinste der verbliebenen Elemente angehängt. Es ist mindestens so groß wie alle bereits einsortierten und höchstens so groß wie alle restlichen. Die Invariante bleibt also erhalten, und am Ende ist das ganze Feld sortiert.
+
+*** Beispiel
+| Durchlauf | Minimum | Feld danach |
+|-----------+---------+-------------|
+| Start     | --      | 5 2 4 6 1 3 |
+|         1 | 1       | 1 2 4 6 5 3 |
+|         2 | 2       | 1 2 4 6 5 3 |
+|         3 | 3       | 1 2 3 6 5 4 |
+|         4 | 4       | 1 2 3 4 5 6 |
+|         5 | 5       | 1 2 3 4 5 6 |
+
+Im ersten Durchlauf wird die 1 an Position 5 als Minimum gefunden und mit der 5 an Position 1 vertauscht. Im zweiten Durchlauf steht die 2 bereits richtig, es ändert sich nichts. Danach tauscht die 3 ihren Platz mit der 4, die 4 mit der 6 und schließlich die 5 mit der 6.
+
+** Sortieren durch Einfügen (Insertion Sort)
+*** Idee
+Wie beim Ordnen von Spielkarten auf der Hand: Das nächste Element wird genommen und an der passenden Stelle in den bereits sortierten linken Teil /eingefügt/.
+
+*** Ablauf
+Für \(i = 2, \dots, n\):
+1. Merke \(x = a_i\).
+2. Verschiebe alle Elemente links davon, die größer als \(x\) sind, um eine Position nach rechts.
+3. Schreibe \(x\) in die entstandene Lücke.
+
+*Invariante:* Vor dem Schritt \(i\) enthalten die Positionen \(1, \dots, i-1\) die ursprünglich dort stehenden Elemente in sortierter Reihenfolge. Sie sind noch nicht zwingend an ihrer endgültigen Position.
+
+*** Erläuterung
+Zu Beginn gilt das erste Element allein als sortiert. Das Element \(x\) wird aus dem Feld entnommen, wodurch eine Lücke entsteht. Nun vergleicht man \(x\) von rechts nach links mit den Elementen des sortierten Teils. Jedes größere Element rückt in die Lücke nach, die dadurch eine Position nach links wandert. Die Suche endet, sobald ein Element \(\le x\) gefunden wird oder der Feldanfang erreicht ist.
+
+Verschieben ist günstiger als wiederholtes Vertauschen, da je Schritt nur eine Zuweisung statt drei nötig ist.
+
+*** Korrektheit
+Ein einzelnes Element ist sortiert. Jeder Schritt fügt \(x\) so ein, dass links nur Elemente \(\le x\) und rechts nur größere stehen. Damit wächst der sortierte Teil um ein Element, bis er nach dem Schritt \(i = n\) das ganze Feld umfasst.
+
+*** Beispiel
+| \(i\) | \(x\) | Feld danach |
+|-------+-------+-------------|
+| Start | --    | 5 2 4 6 1 3 |
+|     2 | 2     | 2 5 4 6 1 3 |
+|     3 | 4     | 2 4 5 6 1 3 |
+|     4 | 6     | 2 4 5 6 1 3 |
+|     5 | 1     | 1 2 4 5 6 3 |
+|     6 | 3     | 1 2 3 4 5 6 |
+
+Besonders anschaulich ist der Schritt \(i = 5\): Die 1 ist kleiner als 6, 5, 4 und 2. Alle vier rücken nach rechts, und die 1 landet am Feldanfang. Im Schritt \(i = 4\) dagegen ist nur ein Vergleich nötig, da die 6 größer als die 5 ist und stehen bleibt.
+
+** Quicksort
+*** Idee
+Quicksort (C. A. R. Hoare) arbeitet nach dem Prinzip /Teile und herrsche/:
+1. *Teilen:* Wähle ein Pivotelement \(p\) und ordne das Feld so um, dass links nur Elemente \(\le p\) und rechts nur Elemente \(> p\) stehen. Das Pivot steht danach an seiner endgültigen Position.
+2. *Herrschen:* Sortiere beide Teilfelder rekursiv. Felder mit höchstens einem Element sind bereits sortiert.
+3. *Zusammenführen:* Entfällt, da in-place gearbeitet wird.
+
+*** Zerlegung nach Lomuto
+Für den Bereich von \(l\) bis \(r\) mit Pivot \(p = a_r\):
+1. Setze die Grenze \(i = l\).
+2. Durchlaufe \(j = l, \dots, r-1\). Ist \(a_j \le p\), vertausche \(a_i\) mit \(a_j\) und erhöhe \(i\).
+3. Vertausche \(a_i\) mit \(a_r\). Das Pivot steht nun an Position \(i\).
+
+Daneben gibt es das ursprüngliche Verfahren nach Hoare mit zwei aufeinander zulaufenden Zeigern, das im Mittel weniger Vertauschungen benötigt.
+
+*** Invariante der Zerlegung
+Während des Durchlaufs ist der Bereich in vier Abschnitte geteilt:
+- Positionen \(l\) bis \(i-1\): Elemente \(\le p\)
+- Positionen \(i\) bis \(j-1\): Elemente \(> p\)
+- Positionen \(j\) bis \(r-1\): noch nicht geprüft
+- Position \(r\): das Pivot
+
+Ist \(a_j > p\), wächst einfach der zweite Abschnitt. Ist \(a_j \le p\), tauscht das Element mit dem ersten großen Element an Position \(i\), und die Grenze rückt weiter. Die abschließende Vertauschung setzt das Pivot zwischen beide Gruppen.
+
+*** Die erste Zerlegung im Einzelnen
+Feld \((5, 2, 4, 6, 1, 3)\), Pivot \(p = 3\), Grenze \(i = 1\):
+
+| \(j\) | \(a_j\) | Aktion                      | Feld danach | neues \(i\) |
+|-------+---------+-----------------------------+-------------+-------------|
+|     1 |       5 | größer, nichts tun          | 5 2 4 6 1 3 |           1 |
+|     2 |       2 | tausche Positionen 1 und 2  | 2 5 4 6 1 3 |           2 |
+|     3 |       4 | größer, nichts tun          | 2 5 4 6 1 3 |           2 |
+|     4 |       6 | größer, nichts tun          | 2 5 4 6 1 3 |           2 |
+|     5 |       1 | tausche Positionen 2 und 5  | 2 1 4 6 5 3 |           3 |
+|    -- |      -- | Pivot: tausche 3 und 6      | 2 1 3 6 5 4 |           3 |
+
+Die 3 steht nun endgültig richtig. Links bleibt \((2, 1)\), rechts \((6, 5, 4)\) zu sortieren.
+
+*** Beispiel
+Zur Nachvollziehbarkeit ist das Pivot hier stets das letzte Element des Teilfelds.
+
+| Teilfeld (Positionen) | Pivot | Gesamtfeld danach |
+|-----------------------+-------+-------------------|
+| Start                 | --    | 5 2 4 6 1 3       |
+| 1 bis 6               |     3 | 2 1 3 6 5 4       |
+| 1 bis 2               |     1 | 1 2 3 6 5 4       |
+| 4 bis 6               |     4 | 1 2 3 4 5 6       |
+| 5 bis 6               |     6 | 1 2 3 4 5 6       |
+
+Die Rekursion lässt sich als Baum darstellen: Jede Zerlegung legt ein Pivot fest und erzeugt höchstens zwei kleinere Teilprobleme. Je gleichmäßiger die Teilung, desto flacher ist der Baum und desto schneller das Verfahren.
+
+*** Wahl des Pivots
+- *Erstes oder letztes Element:* einfach, aber bei bereits sortierten Daten tritt der schlechteste Fall ein.
+- *Zufälliges Element:* der schlechteste Fall ist sehr unwahrscheinlich und hängt nicht mehr von einer bestimmten Eingabe ab (bei paarweise verschiedenen Schlüsseln).
+- *Median aus drei:* Median aus erstem, mittlerem und letztem Element; gut für vorsortierte Daten, aber gezielt angreifbar.
+
+* Diskussion
+** Laufzeit
+*** Sortieren durch Auswahl
+Die Minimumsuche durchläuft immer den gesamten Restbereich, unabhängig vom Inhalt:
+\[ C(n) = \sum_{i=1}^{n-1} (n-i) = \frac{n(n-1)}{2} \in \Theta(n^2) \]
+Dafür fallen höchstens \(n-1\) Vertauschungen an.
+
+*** Sortieren durch Einfügen
+Der Aufwand hängt von der Zahl \(d\) der /Inversionen/ ab, also der Paare in falscher Reihenfolge. Die Laufzeit liegt in \(\Theta(n + d)\).
+- Bester Fall (sortiert): \(n-1\) Vergleiche, keine Verschiebung.
+- Schlechtester Fall (absteigend sortiert): \(\frac{n(n-1)}{2}\) Vergleiche und Verschiebungen.
+- Mittlerer Fall: etwa \(\frac{n^2}{4}\).
+
+*** Quicksort
+Jede Zerlegungsebene kostet \(\Theta(n)\).
+- Bester Fall (stets mittige Teilung): \(T(n) = 2\,T(n/2) + \Theta(n) \in \Theta(n \log n)\).
+- Mittlerer Fall: etwa \(2n \ln n \approx 1{,}39\, n \log_2 n\) Vergleiche.
+- Schlechtester Fall (Pivot ist stets Minimum oder Maximum): \(T(n) = T(n-1) + \Theta(n) \in \Theta(n^2)\).
+
+** Weitere Eigenschaften
+*** Speicherbedarf
+Auswahl und Einfügen arbeiten in-place mit \(O(1)\) Zusatzspeicher. Quicksort braucht Platz für den Rekursionsstapel: im Mittel \(O(\log n)\), im schlechtesten Fall \(O(n)\). Wird nur für den kleineren Teil rekursiv aufgerufen und der größere in einer Schleife bearbeitet, bleibt es bei \(O(\log n)\).
+
+*** Stabilität
+Ein Verfahren ist /stabil/, wenn Elemente mit gleichem Schlüssel ihre relative Reihenfolge behalten.
+- *Einfügen:* stabil, da nur echt größere Elemente verschoben werden.
+- *Auswahl:* in der Variante mit Vertauschen instabil. Aus \((2_a, 2_b, 1)\) wird \((1, 2_b, 2_a)\).
+- *Quicksort:* in der üblichen in-place-Form instabil, da über große Abstände vertauscht wird.
+
+*** Adaptivität und Online-Fähigkeit
+Sortieren durch Einfügen ist /adaptiv/ (schnell bei Vorsortierung) und /online-fähig/ (neu eintreffende Elemente können laufend eingeordnet werden). Sortieren durch Auswahl hat beide Eigenschaften nicht. Quicksort in der hier beschriebenen Form ebenfalls nicht.
+
+*** Viele gleiche Schlüssel
+Die Zerlegung nach Lomuto entartet bei vielen gleichen Werten zu \(\Theta(n^2)\), auch mit zufälligem Pivot. Abhilfe schafft eine Dreiwege-Zerlegung in kleiner, gleich und größer.
+
+** Voraussetzungen zur Anwendung
+*** Für alle drei Verfahren
+- Auf den Schlüsseln ist eine *totale Ordnung* definiert: je zwei sind vergleichbar, und die Relation ist transitiv.
+- Die Vergleiche sind konsistent, Schlüssel ändern sich während des Sortierens nicht.
+- Die Daten liegen im Arbeitsspeicher (/internes Sortieren/). Für sehr große Datenmengen auf externen Speichern eignet sich eher Mergesort.
+- Die Elemente können vertauscht bzw. verschoben werden.
+
+*** Unterschiede beim Datenzugriff
+- *Auswahl und Einfügen* lassen sich auch auf verketteten Listen umsetzen; sequentieller Zugriff genügt (beim Einfügen wird die Stelle dann von vorn gesucht).
+- *Quicksort* in der beschriebenen Form setzt ein Feld mit wahlfreiem Zugriff voraus. Listenvarianten existieren, für Listen ist aber meist Mergesort die bessere Wahl.
+
+*** Gleitkommazahlen
+Der Sonderwert =NaN= verletzt die totale Ordnung. Solche Werte müssen vorher behandelt oder durch eine eigene Vergleichsregel eingeordnet werden.
+
+* Vergleich und Fazit
+| Eigenschaft     | Auswahl           | Einfügen          | Quicksort               |
+|-----------------+-------------------+-------------------+-------------------------|
+| Bester Fall     | \(\Theta(n^2)\)   | \(\Theta(n)\)     | \(\Theta(n \log n)\)    |
+| Mittlerer Fall  | \(\Theta(n^2)\)   | \(\Theta(n^2)\)   | \(\Theta(n \log n)\)    |
+| Schlechtester   | \(\Theta(n^2)\)   | \(\Theta(n^2)\)   | \(\Theta(n^2)\)         |
+| Zusatzspeicher  | \(O(1)\)          | \(O(1)\)          | \(O(\log n)\) im Mittel |
+| Stabil          | nein              | ja                | nein                    |
+| Adaptiv         | nein              | ja                | nein                    |
+
+- *Auswahl* ist sinnvoll, wenn Schreibzugriffe teuer sind, da sehr wenige Vertauschungen anfallen.
+- *Einfügen* ist die beste Wahl für kleine oder fast sortierte Datenmengen.
+- *Quicksort* ist für große, ungeordnete Felder im Mittel sehr schnell. Praktische Implementierungen kombinieren es mit Sortieren durch Einfügen für kleine Teilfelder; /Introsort/ wechselt zusätzlich bei zu großer Rekursionstiefe zu Heapsort und garantiert so \(O(n \log n)\).

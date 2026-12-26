@@ -9,3 +9,33 @@ target/
 sorting.csv
 sorting.gnuplot
 sorting.png
+
+# Tex Dateien und Ergbenisse
+sortierverfahren.tex
+sortierverfahren.pdf
+sortierverfahren.org~
+
+# Emacs: Sicherungs-, Autosave- und Lock-Dateien
+*~
+\#*\#
+.\#*
+auto/
+.auctex-auto/
+
+# LaTeX: Zwischendateien beim PDF-Export
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+_minted*/
