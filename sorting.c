@@ -14,6 +14,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <process.h>
 #else
 #include <unistd.h>
 #endif
@@ -172,7 +173,7 @@ static int partition(int a[], int low, int high)
 }
 
 /* Im Mittel O(n log n), im schlechtesten Fall O(n^2) */
-static void quicksort_recursive(int a[], int low, int high, int trace)
+static void quicksort_recursive(int a[], int n, int low, int high, int trace)
 {
     if (low >= high)
     {
@@ -184,16 +185,16 @@ static void quicksort_recursive(int a[], int low, int high, int trace)
     if (trace) 
     {
         printf("Partition [%d..%d], geteilt bei %d: ", low, high, split);
-        print_array(a, TRACE_N);
+        print_array(a, n);
     }
 
-    quicksort_recursive(a, low, split, trace);
-    quicksort_recursive(a, split + 1, high, trace);
+    quicksort_recursive(a, n, low, split, trace);
+    quicksort_recursive(a, n, split + 1, high, trace);
 }
 
 static void quick_sort(int a[], int n, int trace)
 {
-    quicksort_recursive(a, 0, n - 1, trace);
+    quicksort_recursive(a, n, 0, n - 1, trace);
 }
 
 /* Zeigt alle Verfahren Schritt für Schritt auf demselben Datensatz */
@@ -271,6 +272,25 @@ static int write_gnuplot_script(void)
         return 0;
     }
     return 1;
+}
+
+/* Führt das Skript mit Gnuplot aus; Rückgabe 0 bei Erfolg */
+static int run_gnuplot(void)
+{
+#ifdef _WIN32
+    /* nur im PATH suchen: system() würde zuerst den aktuellen Ordner nehmen */
+    char exe[MAX_PATH];
+    const char *path = getenv("PATH");
+    DWORD length = path ? SearchPathA(path, "gnuplot.exe", NULL, MAX_PATH, exe, NULL) : 0;
+
+    if (length == 0 || length >= MAX_PATH)
+    {
+        return -1;
+    }
+    return (int)_spawnl(_P_WAIT, exe, "gnuplot", GNUPLOT_FILE, NULL);
+#else
+    return system("gnuplot " GNUPLOT_FILE);
+#endif
 }
 
 static void print_usage(const char *program)
@@ -371,7 +391,7 @@ static void run_benchmarks(int create_plot)
 
     if (fclose(csv) != 0) 
     {
-        perror("Fehler beim Schliessen der CSV-Datei");
+        perror("Fehler beim Schließen der CSV-Datei");
         exit(EXIT_FAILURE);
     }
 
@@ -386,7 +406,7 @@ static void run_benchmarks(int create_plot)
         }
 
         printf("Erstelle Diagramm mit Gnuplot...\n");
-        int status = system("gnuplot " GNUPLOT_FILE);
+        int status = run_gnuplot();
 
         if (status == 0) 
         {

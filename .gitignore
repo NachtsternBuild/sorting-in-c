@@ -1,6 +1,11 @@
-/target
-target
-sortingtime.gnuplot
-sortingtime.png
-sortingtime.csv
+# Rust-Build
+target/
 
+# C-Programm
+/sorting
+/sorting.exe
+
+# Ergebnisdateien beider Varianten
+sorting.csv
+sorting.gnuplot
+sorting.png
